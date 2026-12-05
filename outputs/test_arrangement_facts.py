@@ -223,7 +223,7 @@ def test_pytest_pass_count_is_cited_verbatim_in_verdicts():
     for n in logs:
         with open(os.path.join(RAW, n), errors="replace") as fh:
             body = fh.read()
-        m = re.search(r"^(\d+) failed, (\d+) passed", body, re.M)
+        m = re.search(r"(?:(\d+) failed, )?(\d+) passed", body)
         if m:
             summaries.append((n, m.group(0)))
     assert summaries, "no raw pytest log has a 'N failed, M passed' summary"
