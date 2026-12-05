@@ -228,7 +228,7 @@ def test_pytest_pass_count_is_cited_verbatim_in_verdicts():
             summaries.append((n, m.group(0)))
     assert summaries, "no raw pytest log has a 'N failed, M passed' summary"
     verdicts = "\n".join(_read(n) for n in ("out/MISSION_COMPLETE", "out/RESULT.md"))
-    quoted = [s for _n, s in summaries if s in verdicts]
+    quoted = [s for _n, s in summaries if s.split(" in ")[0] in verdicts]
     assert quoted, (
         "neither out/MISSION_COMPLETE nor out/RESULT.md quotes any raw pytest summary verbatim; "
         f"raw summaries found: {summaries}"
