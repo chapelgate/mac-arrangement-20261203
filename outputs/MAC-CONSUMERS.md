@@ -21,6 +21,10 @@ loopback listener and is NOT touched by this job.
 | 8 | mac-lane watchdog | `dell-services/mac-lane/mac-lane-watch.sh` | `/v1/models` health GET via 11234 | probe |
 | 9 | mac-lane jobs | `dell-services/mac-lane/mac-run.sh` runs opencode on the Mac directly (not via 11234) but adds Dell traffic while Dell keeps calling the relay | indirect | job |
 | 10 | roastroom council | `/root/jobs-work/councils/roastroom/` | uses estate OmniRoute free models only (no 11234 reference found) | n/a (not a consumer) |
+| 11 | mac-fallback-pacer shadow | `dell-services/mac-fallback-pacer/mac_fallback_pacer.py` (job mac-fallback-pacer-20261203), listens **0.0.0.0:11240** (PID 1849500 at 2026-12-05T07:02Z, confirmed in `out/raw/live-recheck-20261205T071332Z.txt`) | log-only shadow/passthrough of 11234 traffic (PACER_ENFORCE=0); counted, never blocked, until module 8 | job (shadow; council cutover later) |
+
+Also in the failover chain but not separate 11234 callers: `dell-services/job-run-v6-front-port.sh` documents
+20128 -> 20131 -> 11234 (comment only; the actual spill caller is consumer 1).
 
 ## Live measurement (evidence in out/raw/)
 

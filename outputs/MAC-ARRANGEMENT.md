@@ -35,6 +35,7 @@ LANES.tsv at ~23:24 shows **mac dead on 35s timeout** (`mac	dead	35100	TimeoutEr
 - qwen3.6-35b-a3b `/v1/chat/completions` answers in ~1.5s (fine).
 - The protected OpenClaw agent's local health check on 127.0.0.1:1234 also got no answer within 300s at p4/p6/p8 because Dell traffic holds gpt-oss PROCESSINGPROMPT / qwen GENERATING.
 - Conclusion: **Dell traffic alone starves the gpt-oss lane; the protected agent cannot get a Mac slot.** Cap needed (enforced at relay): 1 gpt-oss + 1 qwen Dell in-flight, councils first, everything else waits/falls back to Dell-side lanes. Fix is the priority relay (cap 1+1); beyond that the pacer build belongs to job mac-fallback-pacer-20261203.
+- Ruled out by the same evidence: an unload/reload-window cause — `/api/v0/models` reports `state=loaded` for all three models at the probe time, and the model states are unchanged in the 07:13Z recheck (out/raw/live-recheck-20261205T071332Z.txt). The 35s hang is queueing/starvation of gpt-oss under Dell in-flight load, not a reload.
 
 ## Front-proxy change (BRIEF step 3)
 - Take 11234 OUT of omniroute-front-proxy UPSTREAMS failover chain (or cap MAC_SPILL_MAX at 1).
@@ -42,8 +43,8 @@ LANES.tsv at ~23:24 shows **mac dead on 35s timeout** (`mac	dead	35100	TimeoutEr
 - Proof: 20128/20131 failover still works with status codes only (`-o /dev/null -w '%{http_code}'`).
 
 ## Consumer list — complete
-- out/MAC-CONSUMERS.md (step 1, filled). Key consumers:
-  1. omniroute-front-proxy spill (127.0.0.1:20140) — `UPSTREAMS[2]` + `MAC_SPILL_MAX=4` spill to 11234 → must leave/cap.
+- out/MAC-CONSUMERS.md (step 1, filled; 11 rows). Key consumers:
+  1. omniroute-front-proxy spill (127.0.0.1:20140, also 0.0.0.0:20140 in 2026-12-05 sweeps) — `UPSTREAMS[2]` + `MAC_SPILL_MAX=4` spill to 11234 → must leave/cap.
   2. rate-reroute probe (reroute.sh) — 5-token probe to 11234 → probe class.
   3. zero-friction lane-probe.py — `MAC_URL` → probe class.
   4. council-v2 seats (seat_http.py `COUNCIL_V2_MAC_URL`, config/seats.yaml `macstudio/gpt-oss-120b`) → **council priority**.
@@ -52,6 +53,7 @@ LANES.tsv at ~23:24 shows **mac dead on 35s timeout** (`mac	dead	35100	TimeoutEr
   7. opencode macstudio provider (`baseURL http://127.0.0.1:11234/v1`) → job class.
   8. mac-lane-watch.sh `/v1/models` health GET → probe class.
   9. roastroom council — estate free models only, not a 11234 consumer.
+  10. mac-fallback-pacer shadow (new listener 0.0.0.0:11240, PID 1849500) → job/shadow class, counted never blocked.
 
 ## Test results
 - Parallel stress: see MAC-PARALLEL-TEST.md (p4: 12 reqs, 4 timeouts, p50 28.5s; protected agent FAIL at p4/p6/p8 under Dell load).
